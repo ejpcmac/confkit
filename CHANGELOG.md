@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     `/var/lib/fwupd` instead of linking it from `/persist/fwupd`, as systemd
     refuses a symlink as the `StateDirectory` of `fwupd-refresh.service`.
 
+### Security
+
+* [NixOS/Filesystems] Mount `/boot` with `fmask=0077` and `dmask=0077`, so
+    that the random seed of systemd-boot is not world-readable.
+
 ## [release-26.05] - 2026-10-04
 
 *Initial release for NixOS 26.05*

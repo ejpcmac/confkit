@@ -99,7 +99,8 @@ in
       "/boot" = {
         device = cfg.bootPartition;
         fsType = "auto";
-        options = defaultFsOptions;
+        # Keep the random seed of systemd-boot readable by root only.
+        options = defaultFsOptions ++ [ "fmask=0077" "dmask=0077" ];
       };
 
       "/nix" = mkFs {
