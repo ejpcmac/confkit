@@ -1,6 +1,6 @@
 ####### Configuration for the file systems #####################################
 ##                                                                            ##
-## * Complete system file system layout for ZFS and btrfs                     ##
+## * Complete system file system layout for ZFS                               ##
 ## * Possibility to mount / on tmpfs, including file systems for applications ##
 ##   that need some persistence                                               ##
 ##                                                                            ##
@@ -9,8 +9,8 @@
 { config, lib, pkgs, ... }:
 
 let
-  inherit (lib) mkEnableOption mkIf mkOption;
-  inherit (lib.types) bool enum str;
+  inherit (lib) mkEnableOption mkIf mkOption mkRemovedOptionModule;
+  inherit (lib.types) bool str;
   inherit (pkgs.lib.confkit) defaultFsOptions;
 
   mkFs = pkgs.lib.confkit.mkFs config;
@@ -18,15 +18,21 @@ let
 in
 
 {
+  imports = [
+    (mkRemovedOptionModule [ "confkit" "features" "fileSystems" "fs" ] ''
+      confkit now only supports ZFS for the OS, so this option is not needed
+      anymore. If you were using btrfs, you need to stay on a previous version
+      of confkit or to define your file systems yourself.
+    '')
+
+    (mkRemovedOptionModule [ "confkit" "features" "fileSystems" "btrfs" "device" ] ''
+      confkit does not support btrfs for the OS anymore.
+    '')
+  ];
+
   options = {
     confkit.features.fileSystems = {
       enable = mkEnableOption "configuration for file systems";
-
-      fs = mkOption {
-        type = enum [ "zfs" "btrfs" ];
-        example = "zfs";
-        description = "The filesystem to use for the OS.";
-      };
 
       rootOnTmpfs = mkOption {
         type = bool;
@@ -57,12 +63,6 @@ in
         default = config.networking.hostName;
         example = "rpool";
         description = "The system zpool name.";
-      };
-
-      btrfs.device = mkOption {
-        type = str;
-        example = "/dev/disk/by-label/NixOS";
-        description = "The system btrfs device.";
       };
     };
   };
@@ -113,12 +113,6 @@ in
         volumePath = "/system/root";
         options = [ "noatime" "nodev" "nosuid" ];
       };
-
-      # NOTE: We don’t mount /home here when using ZFS as it is /currently/
-      # meant to be automatically mounted by the ZFS subsystem.
-      "/home" = mkIf (cfg.fs == "btrfs") (mkFs {
-        volumePath = "/user/home";
-      });
 
       ######################################
       ## File systems for persistent root ##

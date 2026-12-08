@@ -64,7 +64,6 @@
 
       fileSystems = {
         enable = true;
-        fs = "zfs";
         rootOnTmpfs = true;
       };
     };

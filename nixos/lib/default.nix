@@ -3,7 +3,7 @@ let
 in
 
 {
-  ## Generates a ZFS or btrfs file system mount.
+  ## Generates a ZFS file system mount.
   mkFs = config:
     { volumePath
     , options ? defaultFsOptions
@@ -14,16 +14,11 @@ in
       cfg = config.confkit.features.fileSystems;
     in
 
-    if (cfg.fs == "zfs") then {
+    {
       device = "${cfg.zfs.zpool}${volumePath}";
       fsType = "zfs";
       inherit options neededForBoot;
-    } else if (cfg.fs == "btrfs") then {
-      device = cfg.btrfs.device;
-      fsType = "btrfs";
-      options = [ "subvol=${volumePath}" "compress=zstd" ] ++ options;
-      inherit neededForBoot;
-    } else { };
+    };
 
   ## Default file system options.
   inherit defaultFsOptions;

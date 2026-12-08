@@ -45,6 +45,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Removed
 
+* **BREAKING** [NixOS/Features/FileSystems] Remove support for btrfs, with the
+    `confkit.features.fileSystems.fs` and
+    `confkit.features.fileSystems.btrfs.device` options. ZFS is now the only
+    supported file system for the OS.
 * [home-manager/Jujutsu] Remove support for Jujutsu versions prior to 0.47.1.
 
 ## [stable-26.05] - Rolling release
