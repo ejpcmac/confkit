@@ -1,12 +1,28 @@
 {
   description = "An opinionated configuration framework using Nix.";
 
-  outputs = { self, ... }: {
+  inputs = {
+    disko.url = "github:nix-community/disko";
+
+    disko-zfs = {
+      url = "github:numtide/disko-zfs";
+      inputs.disko.follows = "disko";
+    };
+  };
+
+  outputs = { self, ... }@inputs: {
     lib = import ./lib;
 
     nixosModules = {
       # Modules.
-      confkit-nixos = ./nixos;
+      confkit-nixos = {
+        imports = [
+          inputs.disko.nixosModules.disko
+          inputs.disko-zfs.nixosModules.default
+
+          ./nixos
+        ];
+      };
       confkit-home = ./home-manager;
 
       # Home configurations.
