@@ -10,6 +10,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+* [NixOS/Features/ZFS] Add `confkit.features.zfs.disko.enable` (default:
+    `false`), to let disko create the datasets of `confkit.zfs.datasets` and
+    disko-zfs to create the missing ones and sync properties during system
+    activation.
+* [NixOS/ZFS] Add `confkit.zfs.datasets` to declare ZFS datasets of the system
+    zpool by path, with their `mountpoint`, `mountOptions`, `neededForBoot` and
+    ZFS `properties` (set by disko-zfs). It replaces `mkFs`, and works with or
+    without `confkit.features.fileSystems`, which declares its layout through
+    it. The default `mountOptions` are `noatime,nodev,noexec,nosuid` minus the
+    ones turned on by the `atime`, `devices`, `exec` and `setuid` properties.
+* [NixOS/ZFS] Add `confkit.zfs.rootProperties`, the ZFS properties of the root
+    dataset of the system zpool, set by disko.
+    `confkit.features.fileSystems` sets `mountpoint=none`, `canmount=off`,
+    `atime=off`, `devices=off`, `exec=off` and `setuid=off`.
+* [NixOS/ZFS] Add `confkit.zfs.ignoredDatasets` to configure which dataset
+    should not be managed by disko-zfs. Datasets are paths relative to the
+    zpool: `<path>` ignores the dataset and its descendants, `<path>/*` its
+    descendants only.
+* [NixOS/ZFS] Add `confkit.zfs.ignoredProperties` to configure which properties
+    should not be synchronised by disko-zfs. By default, `nixos:shutdown-time`
+    is ignored.
 * [home-manager/Jujutsu] Add support for Jujutsu 0.47.1+.
 * [Zsh/Jujutsu] Add `jarr` / `tarr` for `jj arrange`.
 * [Zsh/Jujutsu] Add `jco` / `tco` for `jj converge`.
@@ -31,9 +52,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     instead of `jj workspace forget`.
 * **BREAKING** [Zsh/Jujutsu] Rename `jpn` / `tpn` to `jpb` / `tpb`, as they no
     longer pass `--allow-new`, removed in Jujutsu 0.47.1.
+* [NixOS/ZFS] Rename `confkit.features.fileSystems.zfs.zpool` to
+    `confkit.zfs.zpool`.
 * [home-manager/Jujutsu] Use the one-line template in `jj arrange`.
 * [home-manager/Jujutsu] Use the pager in the default `jj` command.
 * [Zsh/Jujutsu] Use the pager in `js` / `ts`, `jbl` / `tbl` and `jbla` / `tbla`.
+
+### Deprecated
+
+* [NixOS/Lib] Deprecate `mkFs` in favour of `confkit.zfs.datasets`.
 
 ### Fixed
 

@@ -6,5 +6,6 @@
     ./modules/info
     ./modules/profile
     ./modules/programs
+    ./modules/zfs.nix
   ];
 }

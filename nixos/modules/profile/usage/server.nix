@@ -12,7 +12,6 @@ let
   inherit (lib) mkDefault mkIf;
   fs = config.confkit.features.fileSystems;
   zfs = config.confkit.features.zfs;
-  mkFs = pkgs.lib.confkit.mkFs config;
 in
 
 {
@@ -22,8 +21,8 @@ in
     ##                            File systems                            ##
     ########################################################################
 
-    fileSystems = mkIf (fs.enable && fs.rootOnTmpfs) {
-      "/persist/ssh" = mkFs { volumePath = "/system/data/ssh"; };
+    confkit.zfs.datasets = mkIf (fs.enable && fs.rootOnTmpfs) {
+      "system/data/ssh".mountpoint = "/persist/ssh";
     };
 
     ########################################################################

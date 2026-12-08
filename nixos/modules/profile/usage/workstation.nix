@@ -16,8 +16,6 @@ let
   hostName = config.networking.hostName;
   layout = config.confkit.keyboard.layout;
   fs = config.confkit.features.fileSystems;
-
-  mkFs = pkgs.lib.confkit.mkFs config;
 in
 
 {
@@ -27,27 +25,27 @@ in
     ##                            File systems                            ##
     ########################################################################
 
-    fileSystems = mkIf fs.enable {
-      "/config" = mkFs {
-        volumePath = "/local/config";
-        options = [ "noatime" "nodev" "nosuid" ];
+    confkit.zfs.datasets = mkIf fs.enable {
+      "local/config" = {
+        mountpoint = mkDefault "/config";
+        properties.exec = mkDefault "on";
       };
 
-      "/persist/cups" = mkIf fs.rootOnTmpfs (mkFs {
-        volumePath = "/system/data/cups";
-      });
+      "system/data/cups" = mkIf fs.rootOnTmpfs {
+        mountpoint = mkDefault "/persist/cups";
+      };
 
-      "/persist/NetworkManager/connections" = mkIf fs.rootOnTmpfs (mkFs {
-        volumePath = "/system/data/NetworkManager/connections";
-      });
+      "system/data/NetworkManager/connections" = mkIf fs.rootOnTmpfs {
+        mountpoint = mkDefault "/persist/NetworkManager/connections";
+      };
 
-      "/var/lib/AccountsService" = mkIf fs.rootOnTmpfs (mkFs {
-        volumePath = "/system/data/AccountsService";
-      });
+      "system/data/AccountsService" = mkIf fs.rootOnTmpfs {
+        mountpoint = mkDefault "/var/lib/AccountsService";
+      };
 
-      "/var/lib/NetworkManager" = mkIf fs.rootOnTmpfs (mkFs {
-        volumePath = "/system/data/NetworkManager/state";
-      });
+      "system/data/NetworkManager/state" = mkIf fs.rootOnTmpfs {
+        mountpoint = mkDefault "/var/lib/NetworkManager";
+      };
     };
 
     ########################################################################

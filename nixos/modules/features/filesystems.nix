@@ -6,15 +6,16 @@
 ##                                                                            ##
 ################################################################################
 
-{ config, lib, pkgs, ... }:
+{ config, options, lib, pkgs, ... }:
 
 let
-  inherit (lib) mkEnableOption mkIf mkOption mkRemovedOptionModule;
+  inherit (lib) mapAttrs mkDefault mkEnableOption mkIf mkOption mkRemovedOptionModule;
   inherit (lib.types) bool str;
   inherit (pkgs.lib.confkit) defaultFsOptions;
 
-  mkFs = pkgs.lib.confkit.mkFs config;
   cfg = config.confkit.features.fileSystems;
+  opt = options.confkit.features.fileSystems;
+  disko = config.confkit.features.zfs.disko.enable;
 in
 
 {
@@ -55,14 +56,11 @@ in
         type = str;
         default = "/dev/disk/by-label/boot";
         example = "/dev/sda1";
-        description = "The boot partition.";
-      };
-
-      zfs.zpool = mkOption {
-        type = str;
-        default = config.networking.hostName;
-        example = "rpool";
-        description = "The system zpool name.";
+        description = ''
+          The boot partition. It must not be set when
+          `confkit.features.zfs.disko.enable` is true: declare the ESP in
+          `disko.devices` instead, mounted on `/boot`.
+        '';
       };
     };
   };
@@ -73,122 +71,162 @@ in
         assertion = config.confkit.info.machineId != null;
         message = "You must set config.confkit.info.machineId when mounting / on tmpfs.";
       })
+
+      (mkIf disko {
+        assertion = opt.bootPartition.highestPrio >= 1500;
+        message = ''
+          confkit.features.fileSystems.bootPartition must not be set when
+          confkit.features.zfs.disko.enable is true. Declare the ESP in
+          disko.devices instead, mounted on /boot.
+        '';
+      })
+
+      (mkIf disko {
+        assertion = config.fileSystems ? "/boot";
+        message = ''
+          confkit.features.zfs.disko.enable is true, but nothing is mounted on
+          /boot. Declare the ESP in disko.devices, mounted on /boot.
+        '';
+      })
     ];
 
-    ########################################################################
-    ##                            File systems                            ##
-    ########################################################################
+    ######################################################################
+    ##                          File systems                            ##
+    ######################################################################
 
     fileSystems = {
-      #################################
-      ## Always present file systems ##
-      #################################
+      "/" = mkIf cfg.rootOnTmpfs {
+        device = "tmpfs";
+        fsType = "tmpfs";
+        options = [ "mode=755" ];
+      };
 
-      "/" =
-        if cfg.rootOnTmpfs then {
-          device = "tmpfs";
-          fsType = "tmpfs";
-          options = [ "mode=755" ];
-        } else
-          (mkFs {
-            volumePath = "/system/ROOT";
-            neededForBoot = true;
-            options = [ "defaults" ];
-          });
-
-      "/boot" = {
+      "/boot" = mkIf (!disko) {
         device = cfg.bootPartition;
         fsType = "auto";
         # Keep the random seed of systemd-boot readable by root only.
         options = defaultFsOptions ++ [ "fmask=0077" "dmask=0077" ];
       };
-
-      "/nix" = mkFs {
-        volumePath = "/local/nix";
-        neededForBoot = true;
-        options = [ "defaults" ];
-      };
-
-      "/root" = mkFs {
-        volumePath = "/system/root";
-        options = [ "noatime" "nodev" "nosuid" ];
-      };
-
-      ######################################
-      ## File systems for persistent root ##
-      ######################################
-
-      "/tmp" = mkIf (!cfg.rootOnTmpfs && !cfg.tmpOnTmpfs) (mkFs {
-        volumePath = "/local/tmp";
-        neededForBoot = true;
-        options = [ "defaults" ];
-      });
-
-      "/var" = mkIf (!cfg.rootOnTmpfs) (mkFs {
-        volumePath = "/system/var";
-        neededForBoot = true;
-      });
-
-      "/var/cache" = mkIf (!cfg.rootOnTmpfs) (mkFs {
-        volumePath = "/system/var/cache";
-        neededForBoot = true;
-        options = [ "nodev" "noexec" "nosuid" ];
-      });
-
-      "/var/db" = mkIf (!cfg.rootOnTmpfs) (mkFs {
-        volumePath = "/system/var/db";
-        neededForBoot = true;
-        options = [ "nodev" "noexec" "nosuid" ];
-      });
-
-      "/var/lib" = mkIf (!cfg.rootOnTmpfs) (mkFs {
-        volumePath = "/system/var/lib";
-        neededForBoot = true;
-        options = [ "nodev" "noexec" "nosuid" ];
-      });
-
-      "/var/log" = mkIf (!cfg.rootOnTmpfs) (mkFs {
-        volumePath = "/system/var/log";
-        neededForBoot = true;
-        options = [ "nodev" "noexec" "nosuid" ];
-      });
-
-      "/var/spool" = mkIf (!cfg.rootOnTmpfs) (mkFs {
-        volumePath = "/system/var/spool";
-        neededForBoot = true;
-        options = [ "nodev" "noexec" "nosuid" ];
-      });
-
-      "/var/tmp" = mkIf (!cfg.rootOnTmpfs) (mkFs {
-        volumePath = "/local/var/tmp";
-        neededForBoot = true;
-        options = [ "nodev" "noexec" "nosuid" ];
-      });
-
-      #################################################
-      ## Persistence file systems when / is on tmpfs ##
-      #################################################
-
-      "/persist/utmp" = mkIf cfg.rootOnTmpfs (mkFs {
-        volumePath = "/system/data/utmp";
-        options = [ "nodev" "noexec" "nosuid" ];
-      });
-
-      "/var/lib/systemd" = mkIf cfg.rootOnTmpfs (mkFs {
-        volumePath = "/system/data/systemd";
-        neededForBoot = true;
-      });
-
-      "/var/log/journal" = mkIf cfg.rootOnTmpfs (mkFs {
-        volumePath = "/system/data/journal";
-        options = [ "nodev" "noexec" "nosuid" ];
-        neededForBoot = true;
-      });
     };
 
-    ########################################################################
-    ##                            Persistence                             ##
-    ########################################################################
+    confkit.zfs = {
+      # Setup conservative mount options for the root filesystem.
+      rootProperties = mapAttrs (_: mkDefault) {
+        mountpoint = "none";
+        canmount = "off";
+        atime = "off";
+        devices = "off";
+        exec = "off";
+        setuid = "off";
+      };
+
+      datasets = {
+        ##############
+        ## Skeleton ##
+        ##############
+
+        "local".properties.mountpoint = "legacy";
+        "system".properties.mountpoint = "legacy";
+
+        #############################
+        ## Always present datasets ##
+        #############################
+
+        "local/nix" = {
+          mountpoint = "/nix";
+          neededForBoot = true;
+          properties = { exec = "on"; setuid = "on"; };
+        };
+
+
+        "system/root".mountpoint = mkDefault "/root";
+
+        ##################################
+        ## Datasets for persistent root ##
+        ##################################
+
+        "system/ROOT" = mkIf (!cfg.rootOnTmpfs) {
+          mountpoint = "/";
+          neededForBoot = true;
+          properties = { exec = "on"; setuid = "on"; };
+        };
+
+        "local/tmp" = mkIf (!cfg.rootOnTmpfs && !cfg.tmpOnTmpfs) {
+          mountpoint = "/tmp";
+          neededForBoot = true;
+          properties = mapAttrs (_: mkDefault) {
+            # systemd-tmpfiles uses the access time to clean up old files.
+            atime = "on";
+            exec = "on";
+            setuid = "on";
+          };
+        };
+
+        "system/var" = mkIf (!cfg.rootOnTmpfs) {
+          mountpoint = "/var";
+          neededForBoot = true;
+        };
+
+        "system/var/cache" = mkIf (!cfg.rootOnTmpfs) {
+          mountpoint = "/var/cache";
+          neededForBoot = true;
+          properties.atime = mkDefault "on";
+        };
+
+        "system/var/db" = mkIf (!cfg.rootOnTmpfs) {
+          mountpoint = "/var/db";
+          neededForBoot = true;
+          properties.atime = mkDefault "on";
+        };
+
+        "system/var/lib" = mkIf (!cfg.rootOnTmpfs) {
+          mountpoint = "/var/lib";
+          neededForBoot = true;
+          properties.atime = mkDefault "on";
+        };
+
+        "system/var/log" = mkIf (!cfg.rootOnTmpfs) {
+          mountpoint = "/var/log";
+          neededForBoot = true;
+          properties.atime = mkDefault "on";
+        };
+
+        "system/var/spool" = mkIf (!cfg.rootOnTmpfs) {
+          mountpoint = "/var/spool";
+          neededForBoot = true;
+          properties.atime = mkDefault "on";
+        };
+
+        "local/var/tmp" = mkIf (!cfg.rootOnTmpfs) {
+          mountpoint = "/var/tmp";
+          neededForBoot = true;
+          # systemd-tmpfiles uses the access time to clean up old files.
+          properties.atime = mkDefault "on";
+        };
+
+        #############################################
+        ## Persistence datasets when / is on tmpfs ##
+        #############################################
+
+        "system/data/utmp" = mkIf cfg.rootOnTmpfs {
+          mountpoint = "/persist/utmp";
+        };
+
+        "system/data/systemd" = mkIf cfg.rootOnTmpfs {
+          mountpoint = "/var/lib/systemd";
+          neededForBoot = true;
+        };
+
+        "system/data/journal" = mkIf cfg.rootOnTmpfs {
+          mountpoint = "/var/log/journal";
+          neededForBoot = true;
+        };
+      };
+    };
+
+    ######################################################################
+    ##                           Persistence                            ##
+    ######################################################################
 
     # As / is mounted on tmpfs, some links have to be created to the persistent
     # filesystems on each boot.
@@ -198,9 +236,9 @@ in
       "tmpfiles.d/var.conf".source = lib.mkForce ../../res/tmpfiles-var.conf;
     };
 
-    ########################################################################
-    ##                        Other configuration                         ##
-    ########################################################################
+    ######################################################################
+    ##                       Other configuration                        ##
+    ######################################################################
 
     # Avoid sudo lectures after each reboot.
     security.sudo.extraConfig = mkIf cfg.rootOnTmpfs ''

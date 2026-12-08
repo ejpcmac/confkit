@@ -12,7 +12,6 @@ let
   inherit (lib) mkDefault mkIf;
 
   fs = config.confkit.features.fileSystems;
-  mkFs = pkgs.lib.confkit.mkFs config;
 in
 
 {
@@ -22,9 +21,9 @@ in
     ##                            File systems                            ##
     ########################################################################
 
-    fileSystems = mkIf (fs.enable && fs.rootOnTmpfs) {
-      "/var/lib/chrony" = mkFs { volumePath = "/system/data/chrony"; };
-      "/var/lib/fwupd" = mkFs { volumePath = "/system/data/fwupd"; };
+    confkit.zfs.datasets = mkIf (fs.enable && fs.rootOnTmpfs) {
+      "system/data/chrony".mountpoint = mkDefault "/var/lib/chrony";
+      "system/data/fwupd".mountpoint = mkDefault "/var/lib/fwupd";
     };
 
     ########################################################################
