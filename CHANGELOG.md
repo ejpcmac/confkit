@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     `false`), to let disko create the datasets of `confkit.zfs.datasets` and
     disko-zfs to create the missing ones and sync properties during system
     activation.
+* [NixOS/Features/FileSystems] Add `confkit.features.fileSystems.reservation`
+    (default: `null`), to keep free space in the system zpool through a
+    `reserved` dataset that is never mounted. It requires
+    `confkit.features.zfs.disko.enable`.
 * [NixOS/ZFS] Add `confkit.zfs.datasets` to declare ZFS datasets of the system
     zpool by path, with their `mountpoint`, `mountOptions`, `neededForBoot` and
     ZFS `properties` (set by disko-zfs). It replaces `mkFs`, and works with or

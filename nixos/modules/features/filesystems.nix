@@ -10,7 +10,7 @@
 
 let
   inherit (lib) mapAttrs mkDefault mkEnableOption mkIf mkOption mkRemovedOptionModule;
-  inherit (lib.types) bool str;
+  inherit (lib.types) bool nullOr str;
   inherit (pkgs.lib.confkit) defaultFsOptions;
 
   cfg = config.confkit.features.fileSystems;
@@ -62,6 +62,23 @@ in
           `disko.devices` instead, mounted on `/boot`.
         '';
       };
+
+      reservation = mkOption {
+        type = nullOr str;
+        default = null;
+        example = "1G";
+        description = ''
+          Space to keep free in the system zpool.
+
+          When set, confkit declares a `reserved` dataset that is never mounted,
+          with this size as `refreservation`. When the zpool is full, free the
+          space to recover with:
+
+              zfs set refreservation=none <zpool>/reserved
+
+          It requires `confkit.features.zfs.disko.enable`.
+        '';
+      };
     };
   };
 
@@ -78,6 +95,14 @@ in
           confkit.features.fileSystems.bootPartition must not be set when
           confkit.features.zfs.disko.enable is true. Declare the ESP in
           disko.devices instead, mounted on /boot.
+        '';
+      })
+
+      (mkIf (cfg.reservation != null) {
+        assertion = disko;
+        message = ''
+          confkit.features.fileSystems.reservation requires
+          confkit.features.zfs.disko.enable.
         '';
       })
 
@@ -128,6 +153,19 @@ in
         "local".properties.mountpoint = "legacy";
         "system".properties.mountpoint = "legacy";
 
+        ####################
+        ## Reserved space ##
+        ####################
+
+        "reserved" = mkIf (cfg.reservation != null) {
+          properties = {
+            mountpoint = "none";
+            refreservation = cfg.reservation;
+            "com.sun:auto-snapshot" = mkDefault "false";
+            "syncoid:sync" = mkDefault "false";
+          };
+        };
+
         #############################
         ## Always present datasets ##
         #############################
@@ -137,7 +175,6 @@ in
           neededForBoot = true;
           properties = { exec = "on"; setuid = "on"; };
         };
-
 
         "system/root".mountpoint = mkDefault "/root";
 
