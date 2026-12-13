@@ -47,9 +47,9 @@ alias snors='sudo nixos-rebuild switch --print-build-logs --keep-going'
 alias snorb='sudo nixos-rebuild boot --print-build-logs --keep-going'
 
 # nh
-alias nos='nh os switch --ask -- --keep-going'
-alias nob='nh os boot --ask -- --keep-going'
-alias not='nh os test --ask -- --keep-going'
+alias nos='nh os switch --ask --show-activation-logs -- --keep-going'
+alias nob='nh os boot --ask --show-activation-logs -- --keep-going'
+alias not='nh os test --ask --show-activation-logs -- --keep-going'
 alias nhs='nh home switch --ask -- --keep-going'
 alias nca='nh clean all --ask --nogcroots --keep-since 1M'
 alias ncaa='nh clean all --ask --keep-since 1M'

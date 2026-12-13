@@ -57,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 * [home-manager/Jujutsu] Use the one-line template in `jj arrange`.
 * [home-manager/Jujutsu] Use the pager in the default `jj` command.
 * [Zsh/Jujutsu] Use the pager in `js` / `ts`, `jbl` / `tbl` and `jbla` / `tbla`.
+* [Zsh/Nix] Add `--show-activation-logs` to `nos`, `nob` and `not`.
 
 ### Deprecated
 
