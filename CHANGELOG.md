@@ -8,6 +8,217 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 *Development channel for NixOS 26.05 (status: ongoing development)*
 
+### Highlights
+
+This version reworks how `confkit` handles the file systems of the OS. ZFS
+datasets are now declared through the new `confkit.zfs` module, which can
+optionally let [disko](https://github.com/nix-community/disko) create them at
+install time and [disko-zfs](https://github.com/numtide/disko-zfs) keep them in
+sync with the configuration on the live system. btrfs is not supported anymore.
+
+It also requires Jujutsu 0.47.1+ and renames a few Jujutsu aliases. See the
+migration guide at the end of these highlights.
+
+#### Declarative ZFS datasets
+
+The datasets of the system zpool are now declared in `confkit.zfs.datasets`, by
+path relative to the zpool. `confkit.features.fileSystems` declares its whole
+layout through it, so you can override any of its datasets, and you can add
+your own:
+
+```nix
+{
+  confkit.zfs.datasets = {
+    "system/data/foo".mountpoint = "/persist/foo";
+
+    # Cache dataset with disabled auto-snapshot.
+    "system/data/cache" = {
+      mountpoint = "/persist/cache";
+      properties."com.sun:auto-snapshot" = "false";
+    };
+
+    # Dataset for scripts with `exec=on`.
+    "local/scripts" = {
+      mountpoint = "/scripts";
+      properties.exec = "on";
+    };
+  };
+}
+```
+
+The default mount options are `noatime,nodev,noexec,nosuid`, minus the ones
+turned on by the `atime`, `devices`, `exec` and `setuid` properties: set the
+property, not the mount option.
+
+#### Optional management by disko and disko-zfs
+
+When you set `confkit.features.zfs.disko.enable = true`, each dataset of
+`confkit.zfs.datasets` is also declared in `disko.devices`. disko creates the
+whole layout when installing the host, and disko-zfs syncs the live datasets
+with the configuration at every boot and switch:
+
+* it creates the missing datasets;
+* it sets the declared properties that differ;
+* it unsets the undeclared properties whose source is `local`;
+* it never destroys a dataset, but prints a `zfs destroy` line for each
+    undeclared one.
+
+The host must declare its disks, the system zpool and, with
+`confkit.features.fileSystems`, its ESP mounted on `/boot`:
+
+```nix
+{
+  confkit.features.zfs = {
+    enable = true;
+    disko.enable = true;
+  };
+
+  disko.devices = {
+    disk.main = {
+      type = "disk";
+      device = "/dev/disk/by-id/nvme-XXXX";
+      content = {
+        type = "gpt";
+        partitions = {
+          ESP = {
+            size = "1G";
+            type = "EF00";
+            content = {
+              type = "filesystem";
+              format = "vfat";
+              mountpoint = "/boot";
+              # Keep the random seed of systemd-boot readable by root only.
+              mountOptions = [ "fmask=0077" "dmask=0077" ];
+            };
+          };
+
+          zfs = {
+            size = "100%";
+            content = {
+              type = "zfs";
+              # Must match `confkit.zfs.zpool`, which defaults to the hostname.
+              pool = "nixos-host";
+            };
+          };
+        };
+      };
+    };
+
+    zpool.nixos-host = {
+      type = "zpool";
+      options.ashift = "12";
+    };
+  };
+}
+```
+
+With disko enabled, you can also:
+
+* set the properties of the root dataset with `confkit.zfs.rootProperties`;
+* keep free space in the zpool with `confkit.features.fileSystems.reservation`,
+    to recover when it is full;
+* exclude datasets and properties from disko-zfs with
+    `confkit.zfs.ignoredDatasets` and `confkit.zfs.ignoredProperties`.
+
+#### Migration guide
+
+##### btrfs
+
+If your OS runs on btrfs, define your file systems yourself and disable
+`confkit.features.fileSystems`. In any case, remove
+`confkit.features.fileSystems.fs` and
+`confkit.features.fileSystems.btrfs.device` from your configuration: setting
+them now fails the evaluation.
+
+##### Zpool name
+
+Rename `confkit.features.fileSystems.zfs.zpool` to `confkit.zfs.zpool`. The old
+name still works, with a warning.
+
+##### `mkFs`
+
+`mkFs` is deprecated and prints a warning at each use. Replace each call with a
+dataset in `confkit.zfs.datasets`: the attribute name is the `volumePath`
+without its leading slash, and the `options` become properties.
+
+If you were writing:
+
+```nix
+{
+  fileSystems."/persist/foo" = mkFs {
+    volumePath = "/system/data/foo";
+    options = [ "noatime" "nodev" "nosuid" ];
+  };
+}
+```
+
+write this instead:
+
+```nix
+{
+  confkit.zfs.datasets."system/data/foo" = {
+    mountpoint = "/persist/foo";
+    properties.exec = "on";
+  };
+}
+```
+
+Without disko, `properties` only drive the default mount options: set them on
+the live datasets by hand if you want them there too.
+
+##### Mount options
+
+The layout of `confkit.features.fileSystems` now derives its mount options from
+the properties of its datasets. Some of them change:
+
+* `/` and `/nix`: `defaults` → `noatime,nodev`;
+* `/tmp`: `defaults` → `nodev`;
+* `/root`: `noatime,nodev,nosuid` → `noatime,nodev,noexec,nosuid`;
+* `/persist/utmp` and `/var/log/journal` gain `noatime`.
+
+If you run programs from `/root`, override it:
+
+```nix
+{
+  confkit.zfs.datasets."system/root".properties.exec = "on";
+}
+```
+
+##### Enabling disko on an existing host
+
+Enabling disko is optional. On an existing host, disko never formats anything,
+but disko-zfs changes the live zpool at the next switch. Before switching:
+
+1. Declare your disks, the system zpool and the ESP in `disko.devices`, matching
+    the current layout, as in the example above.
+2. Remove `confkit.features.fileSystems.bootPartition`: it must not be set
+    with disko. As `confkit` does not mount `/boot` anymore, add
+    `fmask=0077` and `dmask=0077` to the `mountOptions` of the ESP.
+3. Declare in `confkit.zfs.rootProperties` and `confkit.zfs.datasets` the
+    local properties you rely on, like `compression` on the root dataset:
+    disko-zfs unsets any local property that is not declared.
+4. Declare or ignore with `confkit.zfs.ignoredDatasets` the datasets that
+    `confkit` does not know about, like `user/home`, which ZFS mounts by
+    itself.
+5. Run `nixos-rebuild dry-activate` and read the plan printed by disko-zfs.
+6. After switching, check `journalctl -u disko-zfs`: a failed `zfs` command
+    does not fail the service.
+
+**Never run `disko --mode format` on a live system.**
+
+#### Jujutsu
+
+`confkit.programs.jujutsu.package` must now be Jujutsu 0.47.1+. Some aliases
+have been renamed or remapped:
+
+| Before        | After         | Command                             |
+| ------------- | ------------- | ----------------------------------- |
+| `jrbd`        | `jrbo`        | `jj rebase -o`                      |
+| `jbup`/`tbup` | `jbap`/`tbap` | `jj bookmark advance --to @-`       |
+| `jpn`/`tpn`   | `jpb`/`tpb`   | `jj git push --bookmark`            |
+| `jwr`/`twr`   | `jwf`/`twf`   | `jj workspace forget`               |
+| —             | `jwr`/`twr`   | `jj workspace remove`               |
+
 ### Added
 
 * [NixOS/Features/ZFS] Add `confkit.features.zfs.disko.enable` (default:
