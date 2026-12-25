@@ -19,7 +19,7 @@ let
 
   cfg = config.confkit.features.shell;
 
-  nixos-rebuild = if stdenv.isDarwin then "darwin-rebuild" else "nixos-rebuild";
+  nixos-rebuild = if stdenv.hostPlatform.isDarwin then "darwin-rebuild" else "nixos-rebuild";
 in
 
 {
@@ -30,7 +30,7 @@ in
   config = mkIf cfg.enable {
     environment = {
       variables =
-        if stdenv.isDarwin then {
+        if stdenv.hostPlatform.isDarwin then {
           LSCOLORS = mkDefault "exfxcxdxbxabadBhFhehgh";
         } else {
           LS_COLORS = mkDefault "di=34:ln=35:so=32:pi=33:ex=31:bd=30;41:cd=30;43:su=1;31;47:sg=1;35;47:tw=34;47:ow=36;47";
@@ -41,8 +41,8 @@ in
         tree = mkDefault "tree -C";
         grep = mkDefault "grep --color=auto";
         ls =
-          if stdenv.isLinux then "ls -h --color=auto"
-          else if stdenv.isDarwin then "/bin/ls -Gh"
+          if stdenv.hostPlatform.isLinux then "ls -h --color=auto"
+          else if stdenv.hostPlatform.isDarwin then "/bin/ls -Gh"
           else "ls -Gh";
 
         # Human-readable `df` and `du`

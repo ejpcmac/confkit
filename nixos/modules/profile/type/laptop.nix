@@ -1,6 +1,7 @@
 ####### Configuration profile for laptops ######################################
 ##                                                                            ##
 ## * Enable TLP                                                               ##
+## * Enable UPower                                                            ##
 ## * Install brightnessctl and cpupower                                       ##
 ## * Install the udev rules for brightnessctl                                 ##
 ## * Make cpupower usable by non-root users                                   ##
@@ -40,6 +41,7 @@ in
 
     services = {
       tlp.enable = mkDefault true;
+      upower.enable = mkDefault true;
       udev.packages = [ pkgs.brightnessctl ];
     };
 

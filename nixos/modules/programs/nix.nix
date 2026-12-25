@@ -41,10 +41,10 @@ in
       settings = {
         cores = mkDefault 0;
         # TODO: Enable on Darwin when it is available.
-        sandbox = mkDefault (! stdenv.isDarwin);
+        sandbox = mkDefault (! stdenv.hostPlatform.isDarwin);
 
         # TODO: Enable everywhere once there is no race conditions.
-        auto-optimise-store = mkDefault (! stdenv.isDarwin);
+        auto-optimise-store = mkDefault (! stdenv.hostPlatform.isDarwin);
         keep-derivations = mkDefault true;
         keep-outputs = mkDefault true;
       };
@@ -60,7 +60,7 @@ in
             options = mkDefault "--delete-older-than 30d";
           };
         in
-        if stdenv.isDarwin then gc-common // {
+        if stdenv.hostPlatform.isDarwin then gc-common // {
           interval = mkDefault { Day = 1; Hour = 0; Minute = 0; };
         } else gc-common // {
           dates = mkDefault "*-*~01 21:00";

@@ -9,7 +9,7 @@
 {
   imports = [ ./.. ];
 
-  home.stateVersion = "26.05";
+  home.stateVersion = "26.11";
 
   confkit.programs = {
     dua.enable = true;

@@ -44,7 +44,7 @@ in
             # Complete to the common part and show the list of possible completion
             # the same tab hit.
             unsetopt list_ambiguous
-          '' + optionalString stdenv.isDarwin ''
+          '' + optionalString stdenv.hostPlatform.isDarwin ''
             # Correctly display UTF-8 with combining characters.
             if [ "$TERM_PROGRAM" = "Apple_Terminal" ]; then
                 setopt combiningchars
@@ -61,7 +61,7 @@ in
           ];
         };
       in
-      if stdenv.isDarwin then zsh-common // {
+      if stdenv.hostPlatform.isDarwin then zsh-common // {
         enableBashCompletion = mkDefault true;
 
         variables = {

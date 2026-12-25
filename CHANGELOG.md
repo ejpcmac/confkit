@@ -4,9 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [develop-26.05] - Rolling release
+## [stable-26.11] - Rolling release
 
-*Development channel for NixOS 26.05 (status: ongoing development)*
+*Maintenance channel for NixOS 26.11 (status: ongoing maintenance)*
+
+* No changes compared to the release.
+
+## [release-26.11] - 2026-12-25
+
+*Initial release for NixOS 26.11*
 
 ### Highlights
 
@@ -221,6 +227,14 @@ have been renamed or remapped:
 
 ### Added
 
+* [NixOS] Add support for NixOS 26.11.
+* [NixOS/Profile/Laptop] Enable UPower, which tools like `throttled` 0.13+
+    need to know the power source.
+* [NixOS/Profile/Server] Generate an ML-DSA 44 / Ed25519 hybrid SSH host key
+    in `/persist/ssh` when the root is on a tmpfs, like NixOS 26.11 does by
+    default in `/etc/ssh`.
+* [NixOS/Profile/Workstation] Enable FUSE, opt-in since NixOS 26.11, so that
+    users can mount FUSE file systems like sshfs.
 * [NixOS/Features/ZFS] Add `confkit.features.zfs.disko.enable` (default:
     `false`), to let disko create the datasets of `confkit.zfs.datasets` and
     disko-zfs to create the missing ones and sync properties during system
@@ -272,7 +286,6 @@ have been renamed or remapped:
 * [home-manager/Jujutsu] Use the one-line template in `jj arrange`.
 * [home-manager/Jujutsu] Use the pager in the default `jj` command.
 * [Zsh/Jujutsu] Use the pager in `js` / `ts`, `jbl` / `tbl` and `jbla` / `tbla`.
-* [Zsh/Nix] Add `--show-activation-logs` to `nos`, `nob` and `not`.
 
 ### Deprecated
 
@@ -294,9 +307,9 @@ have been renamed or remapped:
     supported file system for the OS.
 * [home-manager/Jujutsu] Remove support for Jujutsu versions prior to 0.47.1.
 
-## [stable-26.05] - Rolling release
+## [stable-26.05] - 2026-10-04—2026-12-25
 
-*Maintenance channel for NixOS 26.05 (status: ongoing maintenance)*
+*Maintenance channel for NixOS 26.05 (status: closed)*
 
 ### Fixed
 
@@ -1654,7 +1667,8 @@ You have to update it to:
 
 * Extraction from my personal configuration framework.
 
-[develop-26.05]: https://github.com/ejpcmac/confkit/compare/stable-26.05...develop-26.05
+[stable-26.11]: https://github.com/ejpcmac/confkit/compare/release-26.11...stable-26.11
+[release-26.11]: https://github.com/ejpcmac/confkit/compare/stable-26.05...release-26.11
 [stable-26.05]: https://github.com/ejpcmac/confkit/compare/release-26.05...stable-26.05
 [release-26.05]: https://github.com/ejpcmac/confkit/compare/stable-25.11...release-26.05
 [stable-25.11]: https://github.com/ejpcmac/confkit/compare/release-25.11...stable-25.11

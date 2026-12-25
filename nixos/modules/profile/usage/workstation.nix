@@ -1,10 +1,10 @@
 ####### Configuration profile for workstations #################################
 ##                                                                            ##
-## * Install the exfat kernel module                                          ##
 ## * Install ntfs3g                                                           ##
 ## * Enable PulseAudio and ALSA sound                                         ##
 ## * Use NetworkManager to manage network interfaces                          ##
 ## * Enable CUPS, pcscd and xserver                                           ##
+## * Enable FUSE, so that users can mount FUSE file systems like sshfs        ##
 ##                                                                            ##
 ################################################################################
 
@@ -101,6 +101,12 @@ in
         };
       };
     };
+
+    ########################################################################
+    ##                              Programs                              ##
+    ########################################################################
+
+    programs.fuse.enable = mkDefault true;
 
     ########################################################################
     ##                          System packages                           ##

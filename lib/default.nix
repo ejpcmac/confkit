@@ -2,5 +2,5 @@
   /**
     The current channel of confkit.
    */
-  channel = "develop-26.05";
+  channel = "stable-26.11";
 }

@@ -51,7 +51,7 @@ in
   config = mkIf cfg.enable {
     programs.vim = {
       enable = true;
-    } // (if stdenv.isDarwin then {
+    } // (if stdenv.hostPlatform.isDarwin then {
       vimConfig = mkDefault (vimConfig + "set clipboard=unnamed");
     } else {
       package = pkgs.vim-full.customize {

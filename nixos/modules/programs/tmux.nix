@@ -43,7 +43,7 @@ in
 
     programs.tmux = {
       enable = true;
-    } // (if stdenv.isDarwin then {
+    } // (if stdenv.hostPlatform.isDarwin then {
       tmuxConfig = mkDefault (tmuxConfig + ''
         bind-key -T copy-mode Enter send-keys -X copy-pipe-and-cancel "${pkgs.reattach-to-user-namespace}/bin/reattach-to-user-namespace pbcopy"
       '');

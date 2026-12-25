@@ -66,7 +66,8 @@ in
     ##                            Boot process                            ##
     ########################################################################
 
-    # TODO: Remove when updating to NixOS 26.11 as it will be the default.
+    # TODO: Remove when updating to NixOS 27.05.
+    # NOTE: The default is false only from `system.stateVersion = "26.11"` on.
     boot.zfs.forceImportRoot = false;
 
     ########################################################################
