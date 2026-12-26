@@ -14,7 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 *Maintenance channel for NixOS 26.11 (status: ongoing maintenance)*
 
-* No changes compared to the release.
+### Added
+
+* [NixOS/Profile/Server] Install `dix`.
 
 ## [release-26.11] - 2026-12-25
 
