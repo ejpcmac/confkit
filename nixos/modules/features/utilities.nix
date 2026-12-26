@@ -29,6 +29,7 @@ in
       curl
       dcfldd
       difftastic
+      dix
       dmidecode
       dnsutils
       dua

@@ -2,7 +2,6 @@
 ##                                                                            ##
 ## * Enable OpenSSH with password authentication disabled                     ##
 ## * Enable mosh                                                              ##
-## * Install dix, to diff system generations                                  ##
 ## * Install lzop and mbuffer (to make them available for a remote syncoid)   ##
 ##                                                                            ##
 ################################################################################
@@ -10,7 +9,7 @@
 { config, lib, pkgs, ... }:
 
 let
-  inherit (lib) mkDefault mkIf optionals;
+  inherit (lib) mkDefault mkIf;
   fs = config.confkit.features.fileSystems;
   zfs = config.confkit.features.zfs;
 in
@@ -62,9 +61,7 @@ in
     ##                          System packages                           ##
     ########################################################################
 
-    environment.systemPackages = with pkgs; [
-      dix
-    ] ++ optionals zfs.enable [
+    environment.systemPackages = with pkgs; mkIf zfs.enable [
       # Syncoid expect these tools to be in PATH for remote accesses.
       lzop
       mbuffer
