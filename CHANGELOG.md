@@ -8,7 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 *Development channel for NixOS 26.11 (status: ongoing development)*
 
-* No changes compared to the stable channel.
+### Changed
+
+* **BREAKING** [home-manager/Polybar] Do not count the reclaimable part of the
+    ZFS ARC as used memory. This is breaking because `module/memory` is now a
+    `custom/script`: if you override its `label`, use `%output%` instead of the
+    `internal/memory` tokens like `%mb_used%`.
 
 ## [stable-26.11] - Rolling release
 

@@ -12,6 +12,24 @@
 let
   inherit (lib) mkDefault mkEnableOption mkIf;
   cfg = config.confkit.services.polybar;
+
+  # Polybar counts the ARC of ZFS as used, since it is not in MemAvailable. Yet,
+  # it shrinks down to its minimum when the memory runs short, so count only
+  # this minimum. Without ZFS, this is simply MemTotal - MemAvailable.
+  #
+  # \047 is a quote: this printf flag groups the thousands as in the locale.
+  memoryUsed = pkgs.writeShellScript "polybar-memory-used" ''
+    exec ${pkgs.gawk}/bin/awk '
+      BEGIN {
+        while ((getline < "/proc/meminfo") > 0) mem[$1] = $2 * 1024
+        while ((getline < "/proc/spl/kstat/zfs/arcstats") > 0) arc[$1] = $3
+        reclaimable = arc["size"] - arc["c_min"]
+        if (reclaimable < 0) reclaimable = 0
+        used = mem["MemTotal:"] - mem["MemAvailable:"] - reclaimable
+        printf "%\047d MiB\n", used / 1048576
+      }
+    '
+  '';
 in
 
 {
@@ -210,14 +228,15 @@ in
         };
 
         "module/memory" = {
-          type = "internal/memory";
-          interval = mkDefault "2";
+          type = "custom/script";
+          interval = mkDefault 2;
+          exec = mkDefault "${memoryUsed}";
 
           format-prefix = mkDefault "󰘚 ";
           format-prefix-foreground = mkDefault "\${colors.icon}";
           format-underline = mkDefault "#4bffdc";
 
-          label = mkDefault "%mb_used%";
+          label = mkDefault "%output%";
         };
 
         "module/temperature" = {
