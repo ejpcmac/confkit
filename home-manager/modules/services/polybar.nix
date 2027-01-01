@@ -13,9 +13,10 @@ let
   inherit (lib) mkDefault mkEnableOption mkIf;
   cfg = config.confkit.services.polybar;
 
-  # Polybar counts the ARC of ZFS as used, since it is not in MemAvailable. Yet,
-  # it shrinks down to its minimum when the memory runs short, so count only
-  # this minimum. Without ZFS, this is simply MemTotal - MemAvailable.
+  # Compute the used memory like htop: everything but the free memory, the
+  # buffers and the cache. Shmem is part of Cached but cannot be reclaimed, so
+  # count it as used. The ARC of ZFS shrinks down to its minimum when the memory
+  # runs short, so count only this minimum.
   #
   # \047 is a quote: this printf flag groups the thousands as in the locale.
   memoryUsed = pkgs.writeShellScript "polybar-memory-used" ''
@@ -25,7 +26,8 @@ let
         while ((getline < "/proc/spl/kstat/zfs/arcstats") > 0) arc[$1] = $3
         reclaimable = arc["size"] - arc["c_min"]
         if (reclaimable < 0) reclaimable = 0
-        used = mem["MemTotal:"] - mem["MemAvailable:"] - reclaimable
+        cache = mem["Buffers:"] + mem["Cached:"] + mem["SReclaimable:"] - mem["Shmem:"]
+        used = mem["MemTotal:"] - mem["MemFree:"] - cache - reclaimable
         printf "%\047d MiB\n", used / 1048576
       }
     '
