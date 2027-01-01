@@ -15,6 +15,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     breaking because `module/memory` is now a `custom/script`: if you override
     its `label`, use `%output%` instead of the `internal/memory` tokens like
     `%mb_used%`.
+* **BREAKING** [home-manager/Zsh] Install the `elixir` and `nix-shell` plugins
+    for Oh My Zsh with Nix, along with the Bazik theme. This is breaking because
+    `programs.zsh.oh-my-zsh.custom` now defaults to a directory in the Nix store
+    instead of `~/.zsh-custom`: if you have other plugins or themes there, set
+    this option to your own directory and provide `nix-shell` and Bazik in it.
+
+### Removed
+
+* **BREAKING** [Zsh/aliases] Remove `zi`, `zu`, `install-zsh-plugins` and
+    `update-zsh-plugins`, now that the plugins are installed with Nix.
 
 ## [stable-26.11] - Rolling release
 
